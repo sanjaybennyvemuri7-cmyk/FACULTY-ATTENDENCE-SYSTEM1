@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Faculty Attendance{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=display" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% block body %}
+    <div class="app-layout">
+        <aside class="sidebar" id="sidebar">
+            <button class="sidebar-close" type="button" id="sidebarClose" aria-label="Close menu">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <a class="brand" href="/">
+                <i class="fa-solid fa-calendar-check"></i>
+                <span>Attend<span class="brand-light">ly</span></span>
+            </a>
+            <nav class="sidebar-menu" aria-label="Dashboard navigation">
+                {% block sidebar %}{% endblock %}
+            </nav>
+            <div class="sidebar-bottom">
+                <a class="logout-link" href="/logout">
+                    <i class="fa-solid fa-right-from-bracket"></i> Sign out
+                </a>
+            </div>
+        </aside>
+        <button class="sidebar-backdrop" type="button" id="sidebarBackdrop" aria-label="Close menu"></button>
+        <main class="main-content">
+            <header class="topbar">
+                <button class="menu-toggle" type="button" id="menuToggle" aria-label="Open menu">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <h1 class="topbar-title">{% block page_heading %}Dashboard{% endblock %}</h1>
+                <div class="topbar-right">
+                    <span class="notification" aria-label="Notifications">
+                        <i class="fa-solid fa-bell"></i>
+                    </span>
+                    <div class="user-info">
+                        <div>
+                            <strong>{{ session.name|default('User') }}</strong>
+                            <small>{{ session.role|default('Account')|title }}</small>
+                        </div>
+                        <span class="avatar">{{ session.name[:2]|upper if session.name else 'US' }}</span>
+                    </div>
+                </div>
+            </header>
+            <section class="page-content">
+                {% block content %}{% endblock %}
+            </section>
+        </main>
+    </div>
+    {% endblock %}
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

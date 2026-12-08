@@ -1,0 +1,222 @@
+
+{% extends "base.html" %}
+
+{% block title %}Faculty Dashboard{% endblock %}
+{% block page_heading %}Faculty Dashboard{% endblock %}
+
+{% block sidebar %}
+<a href="/faculty" class="nav-link active">
+    <i class="fa-solid fa-chart-pie"></i> Dashboard
+</a>
+<a href="#attendance-history" class="nav-link">
+    <i class="fa-solid fa-calendar-check"></i> My Attendance
+</a>
+<a href="#leave-application" class="nav-link">
+    <i class="fa-solid fa-calendar-minus"></i> Apply Leave
+</a>
+<a href="#my-profile" class="nav-link">
+    <i class="fa-solid fa-user"></i> My Profile
+</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="welcome-section">
+    <div>
+        <h2>Welcome, {{ session.name|default('Faculty Member') }}!</h2>
+        <p>Have a productive day. Here's your attendance overview.</p>
+    </div>
+    <div class="date-display" id="todayDate"></div>
+</div>
+
+<div class="attendance-action-card" data-attendance-date="{{ today_date }}">
+
+    <div class="attendance-action-info">
+        <span class="live-indicator"></span>
+        TODAY'S ATTENDANCE
+
+        <div class="attendance-status-line">
+            Attendance status
+            <strong
+                class="attendance-status-badge{% if today_attendance and today_attendance.status in ('On Leave', 'Leave') %} is-leave{% elif today_attendance and today_attendance.check_in and not today_attendance.check_out %} is-present{% endif %}"
+                id="attendanceStatus"
+                aria-live="polite"
+            >{% if today_attendance and today_attendance.status in ('On Leave', 'Leave') %}On Leave{% elif today_attendance and today_attendance.check_in and not today_attendance.check_out %}Present{% endif %}</strong>
+        </div>
+
+        <h2 id="liveClock">--:--:--</h2>
+
+        <p id="attendanceActionHelp">
+            {% if today_attendance and today_attendance.check_out %}
+                Your attendance is complete for today.
+            {% elif today_attendance and today_attendance.check_in %}
+                You are checked in. Select Check Out when leaving campus.
+            {% elif today_attendance and today_attendance.status == 'On Leave' %}
+                You are marked as on leave today.
+            {% else %}
+                Use Check In when you arrive and Check Out when you leave campus.
+            {% endif %}
+        </p>
+
+        <div class="attendance-times">
+            <div>
+                <small>Check In</small>
+                <strong>
+                    <span id="checkInValue">{{ today_attendance.check_in if today_attendance and today_attendance.check_in else '' }}</span>
+                </strong>
+            </div>
+
+            <div>
+                <small>Check Out</small>
+                <strong>
+                    <span id="checkOutValue">{{ today_attendance.check_out if today_attendance and today_attendance.check_out else '' }}</span>
+                </strong>
+            </div>
+        </div>
+    </div>
+
+    <div class="attendance-buttons">
+        <form method="POST" action="/api/attendance/check-in" id="checkInForm">
+            <button type="submit" class="btn-checkin" aria-label="Check in for today"
+                {% if today_attendance and (today_attendance.check_in or today_attendance.status in ('On Leave', 'Leave')) %}disabled{% endif %}>
+                <i class="fa-solid fa-right-to-bracket"></i>
+                Check In
+            </button>
+        </form>
+
+        <form method="POST" action="/api/attendance/check-out" id="checkOutForm">
+            <button type="submit" class="btn-checkout" aria-label="Check out for today"
+                {% if not today_attendance or not today_attendance.check_in or today_attendance.check_out or today_attendance.status in ('On Leave', 'Leave') %}disabled{% endif %}>
+                <i class="fa-solid fa-right-from-bracket"></i>
+                Check Out
+            </button>
+        </form>
+    </div>
+    <p class="form-feedback attendance-feedback" id="attendanceFeedback" role="status" aria-live="polite"></p>
+
+</div>
+
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <div class="stat-icon green">
+            <i class="fa-solid fa-calendar-check"></i>
+        </div>
+        <p>Present Days</p>
+        <h2>{{ present_days|default(20) }}</h2>
+        <span class="stat-caption">This month</span>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon red">
+            <i class="fa-solid fa-calendar-xmark"></i>
+        </div>
+        <p>Absent Days</p>
+        <h2>{{ absent_days|default(2) }}</h2>
+        <span class="stat-caption">This month</span>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon blue">
+            <i class="fa-solid fa-chart-line"></i>
+        </div>
+        <p>Attendance Percentage</p>
+        <h2>{{ attendance_percentage|default(90) }}%</h2>
+        <span class="stat-caption">Monthly attendance</span>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon purple">
+            <i class="fa-solid fa-clock"></i>
+        </div>
+        <p>Working Hours</p>
+        <h2>{{ working_hours|default('160h') }}</h2>
+        <span class="stat-caption">This month</span>
+    </div>
+
+</div>
+
+<section class="panel" id="attendance-history">
+    <div class="panel-header">
+        <h3>Recent Attendance History</h3>
+        <span class="view-link">Last 30 records</span>
+    </div>
+
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Check In</th>
+                    <th>Check Out</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for record in attendance_history %}
+                <tr data-attendance-date="{{ record.attendance_date.isoformat() }}">
+                    <td>{{ record.attendance_date.strftime('%d %b %Y') }}</td>
+                    <td>{{ record.check_in or '—' }}</td>
+                    <td>{{ record.check_out or '—' }}</td>
+                    <td>{% if record.status == 'Present' %}<span class="status present">Present</span>{% elif record.status in ('On Leave', 'Leave') %}<span class="status leave">{{ record.status|title }}</span>{% endif %}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="empty-state">Your attendance history will appear here.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel" id="leave-application">
+    <div class="panel-header">
+        <div><h3>Apply for leave</h3><p>Submit your leave dates and reason for HOD approval.</p></div>
+    </div>
+    <form class="account-form leave-form" id="leaveRequestForm">
+        <label>From<input type="date" name="start_date" min="{{ today_date }}" required></label>
+        <label>To<input type="date" name="end_date" min="{{ today_date }}" required></label>
+        <label class="form-span">Reason<textarea name="reason" rows="3" maxlength="500" required placeholder="Please describe why you are requesting leave."></textarea></label>
+        <div class="form-span">
+            <button type="submit" class="btn-primary">Submit leave request</button>
+            <p class="form-feedback" id="leaveFormFeedback" aria-live="polite"></p>
+        </div>
+    </form>
+    <div class="table-responsive">
+        <table>
+            <thead><tr><th>Leave dates</th><th>Reason</th><th>Status</th></tr></thead>
+            <tbody id="facultyLeaveRows">
+                {% for item in leave_requests %}
+                <tr>
+                    <td>{{ item.start_date.strftime('%d %b %Y') }} – {{ item.end_date.strftime('%d %b %Y') }}</td>
+                    <td>{{ item.reason }}</td>
+                    <td><span class="status {{ 'present' if item.status == 'Approved' else 'absent' if item.status == 'Rejected' else 'leave' }}">{{ item.status }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="3" class="empty-state">You have not submitted any leave requests.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel profile-panel" id="my-profile">
+    <div class="panel-header">
+        <div><h3>My profile</h3><p>Personal and employment details maintained by your administrator.</p></div>
+    </div>
+    <dl class="profile-details">
+        <div><dt>Full name</dt><dd>{{ profile.name }}</dd></div>
+        <div><dt>Faculty ID</dt><dd>{{ profile.id }}</dd></div>
+        <div><dt>Email</dt><dd>{{ profile.email }}</dd></div>
+        <div><dt>Department</dt><dd>{{ profile.department }}</dd></div>
+        <div><dt>Designation</dt><dd>{{ profile.designation or 'Not provided' }}</dd></div>
+        <div><dt>Qualification</dt><dd>{{ profile.qualification or 'Not provided' }}</dd></div>
+        <div><dt>Phone</dt><dd>{{ profile.phone or 'Not provided' }}</dd></div>
+        <div><dt>Date of birth</dt><dd>{{ profile.date_of_birth or 'Not provided' }}</dd></div>
+        <div><dt>Gender</dt><dd>{{ profile.gender or 'Not provided' }}</dd></div>
+        <div><dt>Emergency contact</dt><dd>{{ profile.emergency_contact or 'Not provided' }}</dd></div>
+        <div class="profile-wide"><dt>Address</dt><dd>{{ profile.address or 'Not provided' }}</dd></div>
+    </dl>
+</section>
+
+{% endblock %}

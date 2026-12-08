@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Login | Attendly{% endblock %}
+{% block body %}
+<main class="login-page">
+    <section class="login-brand">
+        <a class="brand login-brand-mark" href="/">
+            <span class="brand-mark">
+                <svg viewBox="0 0 24 24"><path d="M8 3.5h8M9 3.5v3h6v-3M6.5 7.5h11v13h-11zM9.5 12h5M9.5 15.5h5M9.5 19h3"/></svg>
+            </span>
+            <span>Attendly</span>
+        </a>
+        <div class="login-illustration">
+            <span class="orbit orbit-one"></span>
+            <span class="orbit orbit-two"></span>
+            <div class="attendance-card">
+                <div class="attendance-card-head"><span></span><span></span></div>
+                <div class="attendance-row"><i></i><b></b><em></em></div>
+                <div class="attendance-row"><i></i><b></b><em></em></div>
+                <div class="attendance-row"><i></i><b></b><em></em></div>
+            </div>
+        </div>
+    </section>
+    <section class="login-form-panel">
+        <form class="login-form" method="post" action="/login">
+            <p class="login-eyebrow">FACULTY PORTAL</p>
+            <h1>Welcome back</h1>
+            <p class="login-subtitle">Sign in to manage your attendance</p>
+            {% if error %}<div class="login-error">{{ error }}</div>{% endif %}
+            <label for="email">Email address</label>
+            <input id="email" name="email" type="email" required autocomplete="username">
+            <label for="password">Password</label>
+            <div class="password-wrap">
+                <input id="password" name="password" type="password" required autocomplete="current-password">
+                <button type="button" id="togglePassword" aria-label="Show password">
+                    <svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+                </button>
+            </div>
+            <button class="primary-button login-submit" type="submit">Sign in</button>
+            <div class="demo-logins">
+                <p>Demo accounts</p>
+                <button type="button" data-email="admin@college.edu" data-password="admin123">Admin login</button>
+                <button type="button" data-email="hod@college.edu" data-password="hod123">HOD login</button>
+                <button type="button" data-email="sarah@college.edu" data-password="faculty123">Faculty login</button>
+            </div>
+        </form>
+    </section>
+</main>
+{% endblock %}

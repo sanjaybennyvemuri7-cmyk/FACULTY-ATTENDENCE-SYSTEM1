@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard | Attendly{% endblock %}
+{% block page_heading %}Admin Dashboard{% endblock %}
+
+{% block sidebar %}
+<a href="/admin" class="nav-link active"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+<a href="#faculty-management" class="nav-link"><i class="fa-solid fa-users"></i> Faculty Accounts</a>
+<a href="#hod-management" class="nav-link"><i class="fa-solid fa-user-tie"></i> HOD Accounts</a>
+<a href="#attendance" class="nav-link"><i class="fa-solid fa-calendar-check"></i> Attendance</a>
+<a href="#accounts" class="nav-link"><i class="fa-solid fa-key"></i> Login Accounts</a>
+{% endblock %}
+
+{% block content %}
+<div class="welcome-section">
+    <div>
+        <h2>Welcome, {{ session.name }}!</h2>
+        <p>Create staff accounts and manage faculty information.</p>
+    </div>
+    <div class="date-display" id="todayDate"></div>
+</div>
+
+<section class="stats-grid" aria-label="Institution overview">
+    <article class="stat-card">
+        <div class="stat-icon blue"><i class="fa-solid fa-users"></i></div>
+        <p>Total Faculty</p><h2>{{ total_faculty }}</h2>
+        <span class="stat-caption">Faculty accounts</span>
+    </article>
+    <article class="stat-card">
+        <div class="stat-icon green"><i class="fa-solid fa-user-check"></i></div>
+        <p>Present Today</p><h2>{{ present_count }}</h2>
+        <span class="stat-caption">Checked in today</span>
+    </article>
+    <article class="stat-card">
+        <div class="stat-icon red"><i class="fa-solid fa-user-xmark"></i></div>
+        <p>Absent Today</p><h2>{{ absent_count }}</h2>
+        <span class="stat-caption">Not present or on leave</span>
+    </article>
+    <article class="stat-card">
+        <div class="stat-icon purple"><i class="fa-solid fa-building"></i></div>
+        <p>Departments</p><h2>{{ department_count }}</h2>
+        <span class="stat-caption">Available departments</span>
+    </article>
+</section>
+
+<section class="panel" id="faculty-management">
+    <div class="panel-header">
+        <div><h3>Add faculty account</h3><p>Create their login and save profile details.</p></div>
+    </div>
+    <form class="account-form" id="addFacultyForm">
+        <label>Full name<input name="name" required autocomplete="name"></label>
+        <label>Department
+            <select name="department" required>
+                <option value="">Choose department</option>
+                {% for department in departments %}
+                <option value="{{ department.id }}">{{ department.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Email for login<input name="email" type="email" required autocomplete="email"></label>
+        <label>Temporary password<input name="password" type="password" minlength="6" required autocomplete="new-password"></label>
+        <label>Phone<input name="phone" type="tel" autocomplete="tel"></label>
+        <label>Date of birth<input name="date_of_birth" type="date"></label>
+        <label>Designation<input name="designation" placeholder="e.g. Lecturer"></label>
+        <label>Qualification<input name="qualification" placeholder="e.g. M.Sc., Ph.D."></label>
+        <label>Emergency contact<input name="emergency_contact" autocomplete="tel"></label>
+        <label>Gender<input name="gender" autocomplete="sex"></label>
+        <label class="form-span">Address<textarea name="address" rows="2" autocomplete="street-address"></textarea></label>
+        <div class="form-span">
+            <button type="submit" class="btn-primary">Create faculty account</button>
+            <p class="form-feedback" id="facultyFormFeedback" aria-live="polite"></p>
+        </div>
+    </form>
+</section>
+
+<section class="panel" id="hod-management">
+    <div class="panel-header">
+        <div><h3>Add HOD account</h3><p>Assign a department and provide login credentials.</p></div>
+    </div>
+    <form class="account-form hod-form" id="addHodForm">
+        <label>Full name<input name="name" required autocomplete="name"></label>
+        <label>Department
+            <select name="department" required>
+                <option value="">Choose department</option>
+                {% for department in departments %}
+                <option value="{{ department.id }}">{{ department.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Email for login<input name="email" type="email" required autocomplete="email"></label>
+        <label>Temporary password<input name="password" type="password" minlength="6" required autocomplete="new-password"></label>
+        <div class="form-span">
+            <button type="submit" class="btn-primary">Create HOD account</button>
+            <p class="form-feedback" id="hodFormFeedback" aria-live="polite"></p>
+        </div>
+    </form>
+</section>
+
+<section class="panel" id="attendance">
+    <div class="panel-header">
+        <div><h3>Today's faculty attendance</h3><p>Attendance records recorded today.</p></div>
+    </div>
+    <div class="table-responsive">
+        <table>
+            <thead><tr><th>Faculty</th><th>Department</th><th>Check in</th><th>Check out</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for item in recent_attendance %}
+                <tr>
+                    <td>{{ item.faculty.name }}</td>
+                    <td>{{ item.faculty.department.name }}</td>
+                    <td>{{ item.check_in or '—' }}</td>
+                    <td>{{ item.check_out or '—' }}</td>
+                    <td><span class="status {{ 'leave' if item.status == 'On Leave' else item.status|lower }}">{{ item.status }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="empty-state">No attendance records have been recorded today.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel" id="accounts">
+    <div class="panel-header">
+        <div><h3>Login accounts</h3><p>Share account email and the password you set with each staff member.</p></div>
+    </div>
+    <div class="table-responsive">
+        <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Account status</th></tr></thead>
+            <tbody>
+                {% for account in accounts %}
+                <tr>
+                    <td>{{ account.name }}</td>
+                    <td>{{ account.email }}</td>
+                    <td>{{ account.role|title }}</td>
+                    <td><span class="status {{ 'present' if account.is_active else 'absent' }}">{{ 'Active' if account.is_active else 'Inactive' }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="empty-state">No login accounts found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div><h3>Faculty profiles</h3><p>Personal and employment information saved for each faculty account.</p></div>
+    </div>
+    <div class="table-responsive">
+        <table>
+            <thead><tr><th>Faculty</th><th>Department</th><th>Email</th><th>Phone</th><th>Designation</th><th>Qualification</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for person in faculties %}
+                <tr>
+                    <td>{{ person.name }}<small class="table-subtext">{{ person.id }}</small></td>
+                    <td>{{ person.department.name }}</td>
+                    <td>{{ person.user.email if person.user else '—' }}</td>
+                    <td>{{ person.profile.phone if person.profile and person.profile.phone else '—' }}</td>
+                    <td>{{ person.profile.designation if person.profile and person.profile.designation else '—' }}</td>
+                    <td>{{ person.profile.qualification if person.profile and person.profile.qualification else '—' }}</td>
+                    <td>
+                        <button
+                            class="btn-small edit-profile"
+                            type="button"
+                            data-id="{{ person.id }}"
+                            data-name="{{ person.name }}"
+                            data-email="{{ person.user.email if person.user else '' }}"
+                            data-department="{{ person.department_id }}"
+                            data-phone="{{ person.profile.phone if person.profile and person.profile.phone else '' }}"
+                            data-address="{{ person.profile.address if person.profile and person.profile.address else '' }}"
+                            data-date-of-birth="{{ person.profile.date_of_birth if person.profile and person.profile.date_of_birth else '' }}"
+                            data-emergency-contact="{{ person.profile.emergency_contact if person.profile and person.profile.emergency_contact else '' }}"
+                            data-qualification="{{ person.profile.qualification if person.profile and person.profile.qualification else '' }}"
+                            data-designation="{{ person.profile.designation if person.profile and person.profile.designation else '' }}"
+                            data-gender="{{ person.profile.gender if person.profile and person.profile.gender else '' }}"
+                        >Edit profile</button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="empty-state">No faculty accounts have been created.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<dialog class="profile-edit-dialog" id="editProfileDialog">
+    <form class="account-form" id="editFacultyProfileForm">
+        <div class="dialog-heading form-span">
+            <h2>Edit faculty profile</h2>
+            <button type="button" class="dialog-close" id="closeEditProfile" aria-label="Close dialog">&times;</button>
+        </div>
+        <input type="hidden" name="faculty_id">
+        <label>Full name<input name="name" required></label>
+        <label>Department
+            <select name="department" required>
+                {% for department in departments %}
+                <option value="{{ department.id }}">{{ department.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Email<input name="email" type="email" required></label>
+        <label>Set or reset login password<input name="password" type="password" minlength="6" autocomplete="new-password"></label>
+        <label>Phone<input name="phone" type="tel"></label>
+        <label>Date of birth<input name="date_of_birth" type="date"></label>
+        <label>Designation<input name="designation"></label>
+        <label>Qualification<input name="qualification"></label>
+        <label>Emergency contact<input name="emergency_contact" type="tel"></label>
+        <label>Gender<input name="gender"></label>
+        <label class="form-span">Address<textarea name="address" rows="2"></textarea></label>
+        <div class="form-span">
+            <button type="submit" class="btn-primary">Save profile</button>
+            <p class="form-feedback" id="editProfileFeedback" aria-live="polite"></p>
+        </div>
+    </form>
+</dialog>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}HOD Dashboard | Attendly{% endblock %}
+{% block page_heading %}HOD Dashboard{% endblock %}
+
+{% block sidebar %}
+<a href="/hod" class="nav-link active"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+<a href="#attendance" class="nav-link"><i class="fa-solid fa-calendar-check"></i> Attendance</a>
+<a href="#faculty" class="nav-link"><i class="fa-solid fa-users"></i> Faculty</a>
+<a href="#leave-requests" class="nav-link"><i class="fa-solid fa-calendar-minus"></i> Leave requests</a>
+{% endblock %}
+
+{% block content %}
+<div class="welcome-section">
+    <div>
+        <h2>Welcome, {{ session.name }}!</h2>
+        <p>Review attendance and leave requests for your department.</p>
+    </div>
+    <div class="date-display" id="todayDate"></div>
+</div>
+
+{% if department %}
+<div class="department-banner">
+    <div><span>YOUR DEPARTMENT</span><h2>{{ department.name }}</h2><p>{{ department.branch }}</p></div>
+    <i class="fa-solid fa-building-columns"></i>
+</div>
+
+<section class="stats-grid" id="attendance">
+    <article class="stat-card"><div class="stat-icon blue"><i class="fa-solid fa-users"></i></div><p>Department Faculty</p><h2>{{ faculty|length }}</h2><span class="stat-caption">Active faculty members</span></article>
+    <article class="stat-card"><div class="stat-icon green"><i class="fa-solid fa-user-check"></i></div><p>Present Today</p><h2>{{ present_count }}</h2><span class="stat-caption">Checked in today</span></article>
+    <article class="stat-card"><div class="stat-icon orange"><i class="fa-solid fa-calendar-minus"></i></div><p>On Leave</p><h2>{{ leave_count }}</h2><span class="stat-caption">Marked on leave today</span></article>
+    <article class="stat-card"><div class="stat-icon red"><i class="fa-solid fa-user-xmark"></i></div><p>Absent Today</p><h2>{{ absent_count }}</h2><span class="stat-caption">No attendance recorded</span></article>
+</section>
+
+<section class="panel" id="faculty">
+    <div class="panel-header"><div><h3>Department attendance</h3><p>Daily check-in and check-out records.</p></div></div>
+    <div class="table-responsive">
+        <table>
+            <thead><tr><th>Faculty</th><th>Email</th><th>Check in</th><th>Check out</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for person in faculty %}
+                {% set record = today_records.get(person.id) %}
+                {% set status = record.status if record else 'Absent' %}
+                <tr>
+                    <td>{{ person.name }}<small class="table-subtext">{{ person.id }}</small></td>
+                    <td>{{ person.user.email if person.user else '—' }}</td>
+                    <td>{{ record.check_in if record and record.check_in else '—' }}</td>
+                    <td>{{ record.check_out if record and record.check_out else '—' }}</td>
+                    <td><span class="status {{ 'leave' if status == 'On Leave' else status|lower }}">{{ status }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="empty-state">No faculty are assigned to this department.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel" id="leave-requests">
+    <div class="panel-header"><div><h3>Leave requests</h3><p>Review pending requests from your department.</p></div></div>
+    <div class="table-responsive">
+        <table>
+            <thead><tr><th>Faculty</th><th>Dates</th><th>Reason</th><th>Status</th><th>Review</th></tr></thead>
+            <tbody id="hodLeaveRows">
+                {% for item in leave_requests %}
+                <tr>
+                    <td>{{ item.faculty.name }}</td>
+                    <td>{{ item.start_date.strftime('%d %b %Y') }} – {{ item.end_date.strftime('%d %b %Y') }}</td>
+                    <td>{{ item.reason }}</td>
+                    <td><span class="status {{ 'present' if item.status == 'Approved' else 'absent' if item.status == 'Rejected' else 'leave' }}">{{ item.status }}</span></td>
+                    <td>
+                        {% if item.status == 'Pending' %}
+                        <button class="review-leave btn-small approve" type="button" data-id="{{ item.id }}" data-status="Approved">Approve</button>
+                        <button class="review-leave btn-small reject" type="button" data-id="{{ item.id }}" data-status="Rejected">Reject</button>
+                        {% else %}—{% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="empty-state">No leave requests have been submitted.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="form-feedback" id="leaveReviewFeedback" aria-live="polite"></p>
+</section>
+{% else %}
+<section class="panel"><div class="panel-header"><div><h3>No department assigned</h3><p>Ask an administrator to assign your HOD account to a department.</p></div></div></section>
+{% endif %}
+{% endblock %}

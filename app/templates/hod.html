@@ -1,0 +1,132 @@
+
+{% extends "base.html" %}
+
+{% block title %}HOD Dashboard{% endblock %}
+{% block page_heading %}HOD Dashboard{% endblock %}
+
+{% block sidebar %}
+<a href="#" class="nav-link active">
+    <i class="fa-solid fa-chart-pie"></i> Dashboard
+</a>
+<a href="#" class="nav-link">
+    <i class="fa-solid fa-users"></i> Department Faculty
+</a>
+<a href="#" class="nav-link">
+    <i class="fa-solid fa-calendar-check"></i> Attendance
+</a>
+<a href="#" class="nav-link">
+    <i class="fa-solid fa-clipboard-check"></i> Leave Requests
+</a>
+<a href="#" class="nav-link">
+    <i class="fa-solid fa-file-lines"></i> Reports
+</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="welcome-section">
+    <div>
+        <h2>Welcome, HOD!</h2>
+        <p>Monitor your department's faculty attendance.</p>
+    </div>
+    <div class="date-display" id="todayDate"></div>
+</div>
+
+<div class="department-banner">
+    <div>
+        <span>YOUR DEPARTMENT</span>
+        <h2>{{ department_name|default('Computer Science') }}</h2>
+        <p>Department Attendance Overview</p>
+    </div>
+    <i class="fa-solid fa-building-columns"></i>
+</div>
+
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <div class="stat-icon blue">
+            <i class="fa-solid fa-users"></i>
+        </div>
+        <p>Total Faculty</p>
+        <h2>{{ total_faculty|default(25) }}</h2>
+        <span class="stat-caption">Department members</span>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon green">
+            <i class="fa-solid fa-user-check"></i>
+        </div>
+        <p>Present Today</p>
+        <h2>{{ present_count|default(21) }}</h2>
+        <span class="stat-caption">Present faculty</span>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon red">
+            <i class="fa-solid fa-user-xmark"></i>
+        </div>
+        <p>Absent Today</p>
+        <h2>{{ absent_count|default(4) }}</h2>
+        <span class="stat-caption">Absent faculty</span>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon orange">
+            <i class="fa-solid fa-clock"></i>
+        </div>
+        <p>Pending Requests</p>
+        <h2>{{ pending_requests|default(3) }}</h2>
+        <span class="stat-caption">Awaiting your review</span>
+    </div>
+
+</div>
+
+<div class="panel">
+    <div class="panel-header">
+        <h3>Department Faculty Attendance</h3>
+        <a href="#" class="view-link">View All</a>
+    </div>
+
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Faculty Name</th>
+                    <th>Faculty ID</th>
+                    <th>Check In</th>
+                    <th>Check Out</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in attendance_records|default([], true) %}
+                <tr>
+                    <td>{{ item.faculty.full_name }}</td>
+                    <td>{{ item.faculty.faculty_code }}</td>
+                    <td>{{ item.check_in.strftime('%I:%M %p') if item.check_in else '-' }}</td>
+                    <td>{{ item.check_out.strftime('%I:%M %p') if item.check_out else '-' }}</td>
+                    <td><span class="status {{ item.status }}">{{ item.status|title }}</span></td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td>Dr. Ravi Kumar</td>
+                    <td>FAC001</td>
+                    <td>09:00 AM</td>
+                    <td>05:00 PM</td>
+                    <td><span class="status present">Present</span></td>
+                </tr>
+                <tr>
+                    <td>Prof. S. Lakshmi</td>
+                    <td>FAC002</td>
+                    <td>09:15 AM</td>
+                    <td>--</td>
+                    <td><span class="status present">Present</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
